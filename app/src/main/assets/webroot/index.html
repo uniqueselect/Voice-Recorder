@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#0c0f14">
+    <title>Voice Recorder</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="app-viewport">
+        <!-- Clean Non-Interactive Brand Header -->
+        <header class="app-header">
+            <div class="header-brand">
+                <div class="brand-icon accent-text" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <rect x="9" y="2" width="6" height="11" rx="3"></rect>
+                        <path d="M5 10a7 7 0 0 0 14 0"></path>
+                        <line x1="12" y1="17" x2="12" y2="21"></line>
+                        <line x1="8" y1="21" x2="16" y2="21"></line>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="brand-title">Voice Recorder</h1>
+                    <p class="brand-subtitle">Private · On Device</p>
+                </div>
+            </div>
+            <span class="header-offline-badge">No Internet</span>
+        </header>
+
+        <!-- Compact One-Glance Hero Status Card -->
+        <section class="compact-hero" id="heroCard">
+            <div class="hero-left">
+                <div class="hero-top-row">
+                    <span id="heroStatePill" class="state-pill state-ready">READY</span>
+                    <span id="heroMainTitle" class="hero-main-title">00:00.0</span>
+                </div>
+                <div class="hero-sub-row">
+                    <span class="chip-accent" id="chipProfile">M4A · 48 kHz</span>
+                    <span class="chip-muted" id="chipClips">0 Clips</span>
+                    <span class="chip-muted" id="chipUsed">0.0 MB</span>
+                </div>
+            </div>
+            <div class="hero-right">
+                <button id="btnGrantMic" class="btn-grant-mini" type="button" style="display:none;">Allow Mic</button>
+                <span id="heroRightBadge" class="hero-mode-badge">Mic Ready</span>
+            </div>
+        </section>
+
+        <!-- Zero-Scroll Main Content Area -->
+        <main class="upper-content-area">
+            <!-- TAB 1: RECORD (One-Glance Live Studio + Bottom-Anchored Transport) -->
+            <div id="tab-record" class="tab-panel active">
+                <div class="wave-card">
+                    <div class="wave-card-head">
+                        <div class="wave-head-left">
+                            <span id="waveModeLabel" class="wave-mode-label">LIVE WAVEFORM</span>
+                            <span id="waveDbPill" class="wave-db-pill">-60 dB</span>
+                        </div>
+                        <button id="btnLiveMark" class="btn-live-mark" type="button" disabled>
+                            <span>⚑</span>
+                            <span id="liveMarkText">Mark</span>
+                        </button>
+                    </div>
+                    <div class="wave-canvas-wrap">
+                        <canvas id="waveCanvas" class="wave-canvas"></canvas>
+                        <div class="wave-timer-overlay" id="waveBigTimer">00:00</div>
+                    </div>
+                    <div id="liveBookmarkStrip" class="live-bookmark-strip">
+                        <span class="bm-hint">Tap Mark during recording to flag key moments</span>
+                    </div>
+                </div>
+
+                <!-- Optional Name + Quick Last Clip Strip -->
+                <div class="record-meta-stack">
+                    <div class="title-input-row">
+                        <input id="recTitleInput" type="text" class="compact-input" maxlength="80" placeholder="Clip name (optional, auto-named if empty)" autocomplete="off">
+                    </div>
+
+                    <div id="lastClipBar" class="last-clip-bar" style="display:none;">
+                        <button id="btnLastClipPlay" class="last-clip-play accent-fill" type="button" aria-label="Play latest clip">▶</button>
+                        <div class="last-clip-info">
+                            <div id="lastClipName" class="last-clip-name">Latest Recording</div>
+                            <div id="lastClipMeta" class="last-clip-meta">00:00 · M4A</div>
+                        </div>
+                        <button id="btnLastClipOpen" class="last-clip-open" type="button">Details</button>
+                    </div>
+
+                    <!-- Bottom-Anchored Studio Controls (Easy Thumb Reach) -->
+                    <div id="transportIdleRow" class="transport-bar">
+                        <button id="btnQuickSource" class="btn-transport-side" type="button" title="Switch Microphone Source">
+                            <span class="tbtn-sub">Input</span>
+                            <span id="quickSourceLabel" class="tbtn-val">Mic</span>
+                        </button>
+                        <button id="btnStartRec" class="btn-transport-primary accent-fill" type="button">
+                            <span class="rec-dot-glyph">●</span>
+                            <span>Record</span>
+                        </button>
+                        <button id="btnQuickFormat" class="btn-transport-side" type="button" title="Cycle Audio Format">
+                            <span class="tbtn-sub">Format</span>
+                            <span id="quickFormatLabel" class="tbtn-val">M4A</span>
+                        </button>
+                    </div>
+
+                    <div id="transportActiveRow" class="transport-bar" style="display:none;">
+                        <button id="btnDiscardRec" class="btn-transport-danger" type="button">
+                            <span>✕</span>
+                            <span>Discard</span>
+                        </button>
+                        <button id="btnPauseResumeRec" class="btn-transport-pause" type="button">
+                            <span id="pauseResumeIcon">❚❚</span>
+                            <span id="pauseResumeLabel">Pause</span>
+                        </button>
+                        <button id="btnSaveRec" class="btn-transport-save accent-fill" type="button">
+                            <span>■</span>
+                            <span>Save</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 2: RECORDINGS (Library + Mini Player + Bottom Filter/Search) -->
+            <div id="tab-recordings" class="tab-panel">
+                <div id="recordingsList" class="scroll-list-box">
+                    <div class="empty-state-box">
+                        <div class="empty-glyph">◌</div>
+                        <div class="empty-title">No recordings yet</div>
+                    </div>
+                </div>
+
+                <!-- Built-in Mini Player (Appears when a clip is loaded/playing) -->
+                <div id="miniPlayerCard" class="mini-player-card" style="display:none;">
+                    <div class="mini-top-row">
+                        <span id="miniTitle" class="mini-title">Clip</span>
+                        <span id="miniTime" class="mini-time">00:00 / 00:00</span>
+                    </div>
+                    <input id="miniSeek" class="mini-seek" type="range" min="0" max="1000" value="0" aria-label="Seek audio">
+                    <div class="mini-controls-row">
+                        <button id="btnMiniBack5" class="mini-btn" type="button">-5s</button>
+                        <button id="btnMiniToggle" class="mini-play-btn accent-fill" type="button">▶</button>
+                        <button id="btnMiniFwd5" class="mini-btn" type="button">+5s</button>
+                        <button id="btnMiniSpeed" class="mini-btn" type="button">1.0x</button>
+                        <button id="btnMiniStop" class="mini-btn" type="button" aria-label="Stop playback">■</button>
+                    </div>
+                </div>
+
+                <div class="bottom-list-controls">
+                    <div class="filter-strip">
+                        <button class="filter-chip active" data-filter="all" type="button">All</button>
+                        <button class="filter-chip" data-filter="starred" type="button">★ Starred</button>
+                        <button class="filter-chip" data-filter="m4a" type="button">M4A</button>
+                        <button class="filter-chip" data-filter="wav" type="button">WAV</button>
+                        <span id="listShowingCount" class="filter-showing">0</span>
+                    </div>
+                    <div class="search-bar-row">
+                        <div class="search-input-wrap">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="search-icon">
+                                <circle cx="11" cy="11" r="8"></circle>
+                                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+                            </svg>
+                            <input id="searchClips" type="search" class="search-input" placeholder="Search recordings…" autocomplete="off">
+                            <button id="btnClearSearch" class="btn-clear-search" type="button" style="display:none;" aria-label="Clear search">×</button>
+                        </div>
+                        <button id="btnListImport" class="btn-quick-new accent-fill" type="button">+ Import</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB 3: STUDIO (Audio Quality & Storage Settings — One-Glance Grid) -->
+            <div id="tab-studio" class="tab-panel">
+                <div class="studio-grid">
+                    <div class="form-row-2">
+                        <div class="field-wrap flex-1 mr-8">
+                            <label for="cfgFormat" class="field-label">Audio Format</label>
+                            <select id="cfgFormat" class="compact-select">
+                                <option value="m4a">M4A (AAC · Balanced)</option>
+                                <option value="wav">WAV (PCM · Lossless)</option>
+                                <option value="3gp">3GP (AMR · Compact)</option>
+                            </select>
+                        </div>
+                        <div class="field-wrap flex-1">
+                            <label for="cfgSampleRate" class="field-label">Sample Rate</label>
+                            <select id="cfgSampleRate" class="compact-select">
+                                <option value="16000">16 kHz (Voice)</option>
+                                <option value="24000">24 kHz (Clear)</option>
+                                <option value="44100">44.1 kHz (CD)</option>
+                                <option value="48000">48 kHz (Studio)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="form-row-2">
+                        <div class="field-wrap flex-1 mr-8">
+                            <label for="cfgBitrate" class="field-label">Bitrate (M4A)</label>
+                            <select id="cfgBitrate" class="compact-select">
+                                <option value="64000">64 kbps (Small)</option>
+                                <option value="128000">128 kbps (Standard)</option>
+                                <option value="192000">192 kbps (High)</option>
+                                <option value="256000">256 kbps (Max)</option>
+                            </select>
+                        </div>
+                        <div class="field-wrap flex-1">
+                            <label for="cfgChannels" class="field-label">Channels</label>
+                            <select id="cfgChannels" class="compact-select">
+                                <option value="1">Mono (Voice)</option>
+                                <option value="2">Stereo (Wide)</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="field-wrap">
+                        <label for="cfgSource" class="field-label">Microphone Mode</label>
+                        <select id="cfgSource" class="compact-select">
+                            <option value="mic">Standard Microphone</option>
+                            <option value="voice">Voice Recognition (Clear Speech)</option>
+                            <option value="camcorder">Far-Field / Room Capture</option>
+                            <option value="unprocessed">Raw / Unprocessed Input</option>
+                        </select>
+                    </div>
+
+                    <div class="form-row-2">
+                        <label class="toggle-pill flex-1 mr-8" for="cfgKeepScreen">
+                            <span class="toggle-pill-title">Keep Screen On</span>
+                            <span class="switch-mini">
+                                <input type="checkbox" id="cfgKeepScreen">
+                                <span class="slider-mini"></span>
+                            </span>
+                        </label>
+                        <label class="toggle-pill flex-1" for="cfgAutoExport">
+                            <span class="toggle-pill-title">Auto-Export</span>
+                            <span class="switch-mini">
+                                <input type="checkbox" id="cfgAutoExport">
+                                <span class="slider-mini"></span>
+                            </span>
+                        </label>
+                    </div>
+
+                    <div class="storage-card">
+                        <div class="storage-col">
+                            <span class="storage-lbl">Clips</span>
+                            <strong id="studioCount" class="storage-val">0</strong>
+                        </div>
+                        <div class="storage-col">
+                            <span class="storage-lbl">Used</span>
+                            <strong id="studioUsed" class="storage-val">0.0 MB</strong>
+                        </div>
+                        <div class="storage-col">
+                            <span class="storage-lbl">Free Space</span>
+                            <strong id="studioFree" class="storage-val">--</strong>
+                        </div>
+                    </div>
+
+                    <div class="studio-actions-row">
+                        <button id="btnStudioImport" class="btn-secondary-compact flex-1 mr-8" type="button">Import Audio</button>
+                        <button id="btnStudioExportAll" class="btn-primary-compact accent-fill flex-1" type="button">Export All Clips</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+
+        <!-- Bottom Thumb-Reach Dock: Segmented Tabs + Balanced Bottom Options -->
+        <footer class="bottom-thumb-dock">
+            <nav class="tab-nav" aria-label="Voice Recorder Views">
+                <button class="tab-btn active" data-tab="tab-record" id="tabBtnRecord" type="button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="tab-icon">
+                        <rect x="9" y="2" width="6" height="11" rx="3"></rect>
+                        <path d="M5 10a7 7 0 0 0 14 0"></path>
+                    </svg>
+                    <span>Record</span>
+                </button>
+                <button class="tab-btn" data-tab="tab-recordings" id="tabBtnRecordings" type="button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="tab-icon">
+                        <line x1="8" y1="6" x2="21" y2="6"></line>
+                        <line x1="8" y1="12" x2="21" y2="12"></line>
+                        <line x1="8" y1="18" x2="21" y2="18"></line>
+                        <circle cx="4" cy="6" r="1"></circle>
+                        <circle cx="4" cy="12" r="1"></circle>
+                        <circle cx="4" cy="18" r="1"></circle>
+                    </svg>
+                    <span>Recordings <span id="tabClipsBadge" class="tab-badge">0</span></span>
+                </button>
+                <button class="tab-btn" data-tab="tab-studio" id="tabBtnStudio" type="button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" class="tab-icon">
+                        <line x1="4" y1="21" x2="4" y2="14"></line>
+                        <line x1="4" y1="10" x2="4" y2="3"></line>
+                        <line x1="12" y1="21" x2="12" y2="12"></line>
+                        <line x1="12" y1="8" x2="12" y2="3"></line>
+                        <line x1="20" y1="21" x2="20" y2="16"></line>
+                        <line x1="20" y1="12" x2="20" y2="3"></line>
+                        <line x1="1" y1="14" x2="7" y2="14"></line>
+                        <line x1="9" y1="8" x2="15" y2="8"></line>
+                        <line x1="17" y1="16" x2="23" y2="16"></line>
+                    </svg>
+                    <span>Studio</span>
+                </button>
+            </nav>
+
+            <div class="bottom-options-bar">
+                <button id="btnTheme" class="bottom-opt-btn" type="button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M12 3a9 9 0 1 0 0 18h1.2a2.2 2.2 0 0 0 1.5-3.8 1.7 1.7 0 0 1 1.2-2.9H18a3 3 0 0 0 3-3c0-4.6-4-8.3-9-8.3Z"></path>
+                        <circle cx="7.5" cy="11" r="1"></circle>
+                        <circle cx="10" cy="7.5" r="1"></circle>
+                        <circle cx="14.5" cy="7.5" r="1"></circle>
+                    </svg>
+                    <span>Theme</span>
+                </button>
+                <button id="btnBottomImport" class="bottom-opt-btn" type="button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                        <polyline points="7 10 12 15 17 10"></polyline>
+                        <line x1="12" y1="15" x2="12" y2="3"></line>
+                    </svg>
+                    <span>Import</span>
+                </button>
+                <button id="btnAbout" class="bottom-opt-btn" type="button">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                        <circle cx="12" cy="12" r="9.5"></circle>
+                        <path d="M9.5 9a2.5 2.5 0 1 1 4.1 1.9c-.8.7-1.6 1.1-1.6 2.6M12 17.5h.01"></path>
+                    </svg>
+                    <span>About &amp; Support</span>
+                </button>
+            </div>
+        </footer>
+    </div>
+
+    <!-- CLIP DETAILS, BOOKMARKS & TRIM MODAL -->
+    <div id="detailModal" class="modal-overlay" style="display:none;">
+        <div class="modal-card-center">
+            <div class="modal-card-header">
+                <div class="detail-head-id">
+                    <span id="detailFmtBadge" class="detail-cat-badge">M4A</span>
+                    <span id="detailSizePill" class="detail-source-pill">0 KB</span>
+                </div>
+                <button type="button" class="btn-modal-close" data-close="detailModal">×</button>
+            </div>
+            <div class="modal-card-body">
+                <div class="rename-row">
+                    <input id="detailTitleInput" type="text" class="compact-input flex-1 mr-6" maxlength="80" placeholder="Recording title">
+                    <button id="btnDetailSaveTitle" class="btn-grant-mini" type="button">Rename</button>
+                    <button id="btnDetailStar" class="btn-star-modal" type="button" title="Star recording">★</button>
+                </div>
+
+                <div id="detailMetaBox" class="detail-meta-list"></div>
+
+                <div class="detail-subhead">
+                    <span>Bookmarks</span>
+                    <button id="btnDetailAddMark" class="btn-mini-accent" type="button">+ Mark Current</button>
+                </div>
+                <div id="detailBookmarksList" class="detail-bookmarks-list"></div>
+
+                <div id="trimSection" class="trim-section">
+                    <div class="detail-subhead">
+                        <span>Trim Clip</span>
+                        <span id="trimRangeLabel" class="trim-range-label">00:00 – 00:00</span>
+                    </div>
+                    <div class="trim-inputs-row">
+                        <div class="flex-1 mr-6">
+                            <label for="trimStartInput" class="field-label">Start (sec)</label>
+                            <input id="trimStartInput" type="number" min="0" step="1" class="compact-input" value="0">
+                        </div>
+                        <div class="flex-1">
+                            <label for="trimEndInput" class="field-label">End (sec)</label>
+                            <input id="trimEndInput" type="number" min="1" step="1" class="compact-input" value="1">
+                        </div>
+                    </div>
+                    <div class="trim-actions-row">
+                        <button id="btnTrimCopy" class="btn-modal-cancel flex-1 mr-6" type="button">Save Trimmed Copy</button>
+                        <button id="btnTrimReplace" class="btn-modal-save accent-fill flex-1" type="button">Trim &amp; Replace</button>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-card-actions">
+                <button type="button" id="btnDetailDelete" class="btn-danger-mini">Delete</button>
+                <div class="detail-right-actions">
+                    <button type="button" id="btnDetailShare" class="btn-modal-cancel mr-6">Share</button>
+                    <button type="button" id="btnDetailExport" class="btn-modal-save accent-fill">Export</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- THEME HEX COLOR MODAL (Default Color + HEX Input Only) -->
+    <div id="themeModal" class="modal-overlay" style="display:none;">
+        <div class="modal-card-center">
+            <div class="modal-card-header">
+                <span class="modal-card-title">Theme Color</span>
+                <button type="button" class="btn-modal-close" data-close="themeModal">×</button>
+            </div>
+            <div class="modal-card-body">
+                <p class="modal-desc">Choose any six-digit HEX color for Voice Recorder.</p>
+                <label class="modal-field-label" for="themeHex">ACCENT COLOR · #RRGGBB</label>
+                <div class="theme-input-row">
+                    <div id="themePreview" class="theme-preview"></div>
+                    <input id="themeHex" class="theme-hex" type="text" value="#A855F7" maxlength="7" autocapitalize="characters" spellcheck="false" autocomplete="off">
+                </div>
+                <div id="themeError" class="field-error"></div>
+            </div>
+            <div class="modal-card-actions">
+                <button type="button" id="btnThemeReset" class="btn-modal-cancel">Default Color</button>
+                <button type="button" id="btnThemeApply" class="btn-modal-save accent-fill">Apply Color</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ABOUT & SUPPORT US MODAL -->
+    <div id="aboutModal" class="modal-overlay" style="display:none;">
+        <div class="modal-card-center">
+            <div class="modal-card-header">
+                <div class="about-header-brand">
+                    <span class="about-icon-badge">V</span>
+                    <span class="modal-card-title">About &amp; Support</span>
+                </div>
+                <button type="button" class="btn-modal-close" data-close="aboutModal">×</button>
+            </div>
+            <div class="modal-card-body">
+                <div class="about-hero-box">
+                    <div class="about-hero-title">Voice Recorder <span class="about-ver">v1.0</span></div>
+                    <div class="about-hero-authors">Developer: <strong>Unique Select</strong></div>
+                    <div class="about-hero-tagline">
+                        A fast, private voice recorder built to run completely offline on your phone with live waveform capture, bookmarks, trimming, and built-in playback.
+                    </div>
+                </div>
+
+                <label class="modal-field-label" for="selectCryptoCoin">Support Us:</label>
+                <select id="selectCryptoCoin" class="modal-dropdown">
+                    <option value="btc">Bitcoin (BTC · Native SegWit)</option>
+                    <option value="bnb">BNB Smart Chain (BEP20)</option>
+                    <option value="polygon">Polygon (POL / MATIC)</option>
+                    <option value="ethereum">Ethereum (ERC20)</option>
+                    <option value="usdc">USDC · Ethereum / Polygon / BNB</option>
+                    <option value="usdt">USDT · Ethereum / Polygon / BNB</option>
+                </select>
+
+                <div class="crypto-address-card">
+                    <div class="crypto-coin-badge" id="cryptoBadge">BTC Network (Native SegWit)</div>
+                    <div class="crypto-address-text" id="cryptoAddressDisplay">bc1q7r5hnwsxkz9krrekkwvs0xalapumsjca27su4j</div>
+                    <button type="button" id="btnCopyCryptoAddress" class="btn-copy-crypto">
+                        <span id="copyCryptoLabel">Copy Address</span>
+                    </button>
+                </div>
+            </div>
+            <div class="modal-card-actions">
+                <button type="button" id="btnVisitRepo" class="btn-modal-cancel">Voice Recorder Repo</button>
+                <button type="button" class="btn-modal-save accent-fill" data-close="aboutModal">Done</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- CONFIRM MODAL -->
+    <div id="confirmModal" class="modal-overlay" style="display:none;">
+        <div class="modal-card-center">
+            <div class="modal-card-header">
+                <span id="confirmTitle" class="modal-card-title">Confirm</span>
+                <button type="button" class="btn-modal-close" data-close="confirmModal">×</button>
+            </div>
+            <div class="modal-card-body">
+                <p id="confirmMessage" class="modal-desc"></p>
+            </div>
+            <div class="modal-card-actions">
+                <button type="button" class="btn-modal-cancel" data-close="confirmModal">Cancel</button>
+                <button type="button" id="btnConfirmOk" class="btn-danger-mini">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast" role="status"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
